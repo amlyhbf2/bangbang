@@ -151,12 +151,12 @@ nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;st
 @keyframes rollup{from{transform:translateY(100%)}to{transform:translateY(0)}}
 @keyframes rollout{from{transform:translateY(0)}to{transform:translateY(-100%)}}
 @keyframes glow{0%{box-shadow:0 0 0 0 rgba(57,255,20,.9)}100%{box-shadow:0 0 0 12px rgba(57,255,20,0)}}
-.win em{display:inline-block;position:relative;overflow:hidden;vertical-align:bottom}
-.win em .o{display:inline-block;animation:rollout .35s cubic-bezier(.5,0,.2,1) forwards}
-.win em .n{position:absolute;left:8px;top:0;animation:rollup .35s cubic-bezier(.5,0,.2,1) forwards}
+.win em{display:inline-block}
+.win em .rl{display:inline-grid;overflow:hidden;vertical-align:bottom}.win em .rl span{grid-area:1/1;text-align:right}
+.win em .o{animation:rollout .35s cubic-bezier(.5,0,.2,1) forwards}
+.win em .n{transform:translateY(100%);animation:rollup .35s cubic-bezier(.5,0,.2,1) forwards}
 .win em.gl{animation:glow .7s ease-out .25s}
 .spark{position:fixed;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;pointer-events:none;z-index:9;animation:fly .6s cubic-bezier(.2,.8,.3,1) forwards}
-@media (prefers-reduced-motion:reduce){.row.anim,.row.anim .ck,.row.anim .ck path,.row.anim .nm,.win em .o,.win em .n,.win em.gl,.spark{animation:none}}
 /* text-only accents */
 :root{--winT:#14a000;--habitT:#0093a8;--taskT:#d400ad;--lateT:#e06a00}
 @media (prefers-color-scheme:dark){:root{--winT:var(--win);--habitT:var(--habit);--taskT:var(--task);--lateT:var(--late)}}
@@ -354,7 +354,7 @@ function renderToday(){
     row.innerHTML='<span class="ck h sv'+(on?" on":"")+'">'+CK+'</span><span class="nm"></span>'+meta+'<span class="badge '+(st?"h":"off")+'" aria-label="'+st+'일 연속">'+FLAME+st+'</span>';
     row.dataset.w="h-"+h.id;
     row.querySelector(".nm").textContent=h.name;
-    row.onclick=()=>{ L.h[h.id]=!on; save(); renderAll(); if(!on){ celebrate('[data-w="h-'+h.id+'"] .ck'); toast("1승! "+h.name); } };
+    row.onclick=()=>{ L.h[h.id]=!on; save(); renderAll(); if(!on){ celebrate('[data-w="h-'+h.id+'"] .ck'); } };
     hb.append(row);
   });
 
@@ -369,7 +369,7 @@ function renderToday(){
     row.dataset.w="t-"+t.id;
     row.querySelector(".nm").textContent=t.name;
     row.querySelector(".del").onclick=e=>{ e.stopPropagation(); if(confirmDel(t.name)){ S.tasks=S.tasks.filter(x=>x.id!==t.id); save(); renderAll(); } };
-    row.onclick=()=>{ t.done=on?null:k; save(); renderAll(); if(!on){ celebrate('[data-w="t-'+t.id+'"] .ck'); toast("1승! "+t.name); } };
+    row.onclick=()=>{ t.done=on?null:k; save(); renderAll(); if(!on){ celebrate('[data-w="t-'+t.id+'"] .ck'); } };
     tb.append(row);
   });
   renderHabitEdit();
@@ -439,7 +439,7 @@ function renderEx(){
     html+='<div class="now-card"><small>3단계 · 3분</small><div class="big">마무리 스트레칭</div>'+COOL.map(([n,a])=>'<div class="li"><span>'+n+'</span><span>'+a+'</span></div>').join("")+'<button class="btn neo" id="exNext">마무리 끝 · 운동 완료</button></div>';
   } else if(r.run){
     const R=L.ex.run||null, el=Math.min(RUN_TOTAL,runElapsed(L)), running=!!(R&&R.at);
-    if(el>=RUN_TOTAL && R){ L.ex.run=null; L.ex.stage="cool"; save(); toast("달리기 끝! 이제 마무리 스트레칭"); return renderEx(); }
+    if(el>=RUN_TOTAL && R){ L.ex.run=null; L.ex.stage="cool"; save(); return renderEx(); }
     const round=Math.min(8,Math.floor(el/180)+1), inR=el%180, isRun=inR<60, left=isRun?60-inR:180-inR;
     let seg='<div class="seg">'; for(let i=0;i<16;i++){ const s0=Math.floor(i/2)*180+(i%2?60:0), s1=s0+(i%2?120:60); seg+='<span style="flex:'+(i%2?2:1)+'" class="'+(el>=s1?"d":el>=s0&&R?"c "+(i%2?"w":"r"):"")+'"></span>'; } seg+='</div>';
     html+='<div class="now-card center"><small>'+(R?round+" / 8 라운드":"2단계 · 24분")+'</small><div class="ph '+(R?(isRun?"r":"w"):"")+'">'+(R?(isRun?"지금 달리기":"지금 걷기"):"1분 달리기 + 2분 걷기 × 8")+'</div><div class="tm">'+(R?mmss(left):"24:00")+'</div>'+seg+'<p class="hint">짧은 칸은 달리기, 긴 칸은 걷기'+(R?" · 전체 남은 시간 "+mmss(RUN_TOTAL-el):"")+'</p>'+
@@ -462,15 +462,15 @@ function renderEx(){
   box.innerHTML=html;
   ensureTick(live);
   const on=(id,f)=>{ const e=$(id); if(e) e.onclick=f; };
-  on("exNext",()=>{ if(st==="warm"){ L.ex.stage="main"; save(); renderEx(); } else { L.ex.stage="done"; markEx(true); save(); renderAll(); celebrate(); toast("1승! 운동 완료"); } });
+  on("exNext",()=>{ if(st==="warm"){ L.ex.stage="main"; save(); renderEx(); } else { L.ex.stage="done"; markEx(true); save(); renderAll(); celebrate(); } });
   on("exUndo",()=>{ markEx(false); L.ex.stage=r.one?"main":"cool"; save(); renderAll(); });
   on("runBtn",()=>{ const R=L.ex.run||{acc:0,at:null}; if(R.at){ R.acc+=Date.now()-R.at; R.at=null; } else R.at=Date.now(); L.ex.run=R; save(); renderEx(); });
   on("runReset",()=>{ if(confirmDel("달리기 기록")){ L.ex.run=null; save(); renderEx(); } });
-  on("runSkip",()=>{ L.ex.run=null; L.ex.stage="cool"; save(); renderEx(); toast("이제 마무리 스트레칭"); });
+  on("runSkip",()=>{ L.ex.run=null; L.ex.stage="cool"; save(); renderEx(); });
   on("restSkip",()=>{ restEnd=0; renderEx(); });
   on("setDone",()=>{ const n=r.one?1:setsFor(d), key=i=>WEEK[d.getDay()]+i, idx=r.items.findIndex((_,i)=>(L.ex[key(i)]||0)<n);
     L.ex[key(idx)]=(L.ex[key(idx)]||0)+1; const all=r.items.every((_,i)=>(L.ex[key(i)]||0)>=n);
-    if(all){ if(r.one){ L.ex.stage="done"; markEx(true); save(); renderAll(); celebrate(); toast("1승! 운동 완료"); return; } L.ex.stage="cool"; save(); renderEx(); toast("본운동 끝! 마무리 스트레칭"); return; }
+    if(all){ if(r.one){ L.ex.stage="done"; markEx(true); save(); renderAll(); celebrate(); return; } L.ex.stage="cool"; save(); renderEx(); return; }
     if(!r.one){ restEnd=Date.now()+60000; } save(); renderEx(); });
   box.querySelectorAll(".ilist .li").forEach(el=>el.onclick=()=>{ const n=r.one?1:setsFor(d), kk=WEEK[d.getDay()]+el.dataset.i; L.ex[kk]=((L.ex[kk]||0)+1)%(n+1); restEnd=0; if(L.ex.stage==="cool"&&!r.items.every((_,i)=>(L.ex[WEEK[d.getDay()]+i]||0)>=n)) L.ex.stage="main"; save(); renderEx(); });
   if(restEnd && restEnd<=Date.now()){ restEnd=0; toast("휴식 끝! 다음 세트"); }
@@ -509,7 +509,7 @@ function renderStudy(){
       const now=q0>0 ? s.hist[k]>=q0 : (s.done>=s.total && s.hist[k]>0);
       if(now) s.wins[k]=true; else delete s.wins[k];
       save(); renderAll();
-      if(now && !before){ celebrate('[data-w="s-'+s.id+'"] .quota'); toast("1승! "+s.name+" 오늘 분량 완료"); }
+      if(now && !before){ celebrate('[data-w="s-'+s.id+'"] .quota'); }
     };
     minus.onclick=()=>set(s.done-1); plus.onclick=()=>set(s.done+1);
     inp.onchange=()=>set(parseInt(inp.value,10)||0);
@@ -527,10 +527,9 @@ $("sAdd").onclick=()=>{
 };
 function celebrate(sel){
   const em=document.querySelector("#winLine em");
-  if(em){ const m=em.textContent.match(/(\d+)/); if(m){ const n=+m[1]; em.innerHTML='<span class="o">'+(n-1)+'번</span><span class="n">'+n+'번</span>'; em.classList.remove("gl"); void em.offsetWidth; em.classList.add("gl"); setTimeout(()=>{ em.textContent=n+"번"; },400); } }
+  if(em){ const m=em.textContent.match(/(\d+)/); if(m){ const n=+m[1]; em.innerHTML='<span class="rl"><span class="o">'+(n-1)+'</span><span class="n">'+n+'</span></span>번'; em.classList.remove("gl"); void em.offsetWidth; em.classList.add("gl"); setTimeout(()=>{ em.textContent=n+"번"; },400); } }
   const el=sel?document.querySelector(sel):null;
   const row=el?el.closest(".row"):null; if(row){ row.classList.remove("anim"); void row.offsetWidth; row.classList.add("anim"); }
-  if(window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const r=el?el.getBoundingClientRect():{left:innerWidth/2-12,top:innerHeight*0.4,width:24,height:24};
   const cx=r.left+r.width/2, cy=r.top+(r.height||24)/2, C=["#39ff14","#ff2bd6","#00e5ff","#ff8a00"];
   for(let i=0;i<12;i++){ const sp=document.createElement("span"); sp.className="spark"; const a=i/12*Math.PI*2+Math.random()*.4, d=24+Math.random()*16;
