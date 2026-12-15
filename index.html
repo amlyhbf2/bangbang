@@ -93,6 +93,21 @@ nav button.on svg{stroke:var(--winT)}
 nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:.2s;pointer-events:none;white-space:nowrap}
 .toast.show{opacity:1}
+.quota{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--soft)}
+.quota b{font-size:14px}.quota span{font-size:12px;color:var(--sub)}
+.quota.won{background:var(--winBg)}.quota.won b{color:var(--winT)}
+.quota input[type=date]{width:auto;padding:6px 8px;font-size:13px;background:var(--bg)}
+.quota .bar{flex:1;margin:0}
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.35)}100%{transform:scale(1)}}
+@keyframes ring{0%{box-shadow:0 0 0 0 var(--glow)}100%{box-shadow:0 0 0 18px rgba(0,0,0,0)}}
+@keyframes rise{0%{opacity:1;transform:translate(-50%,0) scale(.8)}100%{opacity:0;transform:translate(-50%,-48px) scale(1.25)}}
+.ck.burst{animation:pop .35s ease-out,ring .6s ease-out}
+.ck.h.burst{--glow:rgba(0,229,255,.85)}.ck.t.burst{--glow:rgba(255,43,214,.85)}
+.win em{display:inline-block}
+.win em.pop{animation:pop .5s cubic-bezier(.3,1.6,.5,1)}
+.plus1{position:fixed;font-weight:800;font-size:22px;color:var(--win);text-shadow:0 0 14px var(--win);pointer-events:none;animation:rise .85s ease-out forwards;z-index:9}
+@media (prefers-color-scheme:light){.plus1{-webkit-text-stroke:1px #0b0b0b}}
+@media (prefers-reduced-motion:reduce){.ck.burst,.win em.pop,.plus1{animation:none}}
 </style>
 </head>
 <body>
@@ -134,6 +149,7 @@ nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;st
     <h2>과목 추가</h2>
     <input id="sName" placeholder="과목 이름 (예: 수능특강 국어)" maxlength="30">
     <div class="two"><input id="sTotal" type="number" inputmode="numeric" placeholder="총 분량 (예: 320)"><input id="sUnit" placeholder="단위 (쪽, 강)" maxlength="6"></div>
+    <div class="quota"><span>목표일 (이날까지 1회독)</span><input id="sDue" type="date" value="2027-01-31"></div>
     <div style="margin-top:10px"><button class="btn pri" id="sAdd">과목 추가</button></div>
   </section>
 
@@ -233,6 +249,7 @@ function winsOn(k){
   const L=S.logs[k]; let n=0;
   if(L && L.h) n+=Object.keys(L.h).filter(id=>L.h[id]).length;
   n+=S.tasks.filter(t=>t.done===k).length;
+  S.subjects.forEach(s=>{ if(s.wins&&s.wins[k]) n++; });
   return n;
 }
 function dayStreak(){
@@ -270,8 +287,9 @@ function renderToday(){
     const row=document.createElement("div"); row.className="row"+(on?" done":"");
     const meta = h.kind==="ex" ? '<span class="meta">'+esc(routineOf(d).title)+'</span>' : "";
     row.innerHTML='<span class="ck h'+(on?" on":"")+'"></span><span class="nm"></span>'+meta+'<span class="badge '+(st?"h":"off")+'" aria-label="'+st+'일 연속">'+FLAME+st+'</span>';
+    row.dataset.w="h-"+h.id;
     row.querySelector(".nm").textContent=h.name;
-    row.onclick=()=>{ L.h[h.id]=!on; save(); renderAll(); if(!on) toast("1승! "+h.name); };
+    row.onclick=()=>{ L.h[h.id]=!on; save(); renderAll(); if(!on){ celebrate('[data-w="h-'+h.id+'"] .ck'); toast("1승! "+h.name); } };
     hb.append(row);
   });
 
@@ -283,9 +301,10 @@ function renderToday(){
     const on=t.done===k, late=on?0:daysBetween(t.created,k);
     const row=document.createElement("div"); row.className="row"+(on?" done":"");
     row.innerHTML='<span class="ck t'+(on?" on":"")+'"></span><span class="nm"></span>'+(late>0?'<span class="badge late">D+'+late+' 미뤄짐</span>':"")+'<button class="del" aria-label="삭제">×</button>';
+    row.dataset.w="t-"+t.id;
     row.querySelector(".nm").textContent=t.name;
     row.querySelector(".del").onclick=e=>{ e.stopPropagation(); if(confirmDel(t.name)){ S.tasks=S.tasks.filter(x=>x.id!==t.id); save(); renderAll(); } };
-    row.onclick=()=>{ t.done=on?null:k; save(); renderAll(); if(!on) toast("1승! "+t.name); };
+    row.onclick=()=>{ t.done=on?null:k; save(); renderAll(); if(!on){ celebrate('[data-w="t-'+t.id+'"] .ck'); toast("1승! "+t.name); } };
     tb.append(row);
   });
   renderHabitEdit();
@@ -328,7 +347,7 @@ function renderEx(){
       '<div class="timer"><div class="p" id="rp">준비</div><div class="t" id="rt">24:00</div><div class="p" id="rr">1 / 8 라운드</div></div>'+
       '<div class="two"><button class="btn neo" id="rs">시작</button><button class="btn" id="rd">'+(exDone?"완료 취소":"완료로 표시")+'</button></div>';
     $("rs").onclick=()=>runTimer();
-    $("rd").onclick=()=>{ markEx(!exDone); save(); renderAll(); if(!exDone) toast("1승! 운동 완료"); };
+    $("rd").onclick=()=>{ markEx(!exDone); save(); renderAll(); if(!exDone){ celebrate("#rd"); toast("1승! 운동 완료"); } };
     return;
   }
   const n=r.one?1:setsFor(d);
@@ -340,7 +359,7 @@ function renderEx(){
     row.querySelector(".nm").textContent=nm; row.querySelector(".meta").textContent=amt;
     const sets=document.createElement("div"); sets.className="sets";
     for(let s=0;s<n;s++){ const b=document.createElement("span"); b.className="set"+(s<got?" on":""); b.textContent=s+1;
-      b.onclick=()=>{ const was=!!(h&&L.h[h.id]); L.ex[id]=(got===s+1)?s:s+1; checkExDone(d); save(); renderAll(); if(!was && h && L.h[h.id]) toast("1승! 운동 완료"); else if(L.ex[id]>got && !r.one) startRest(); };
+      b.onclick=()=>{ const was=!!(h&&L.h[h.id]); L.ex[id]=(got===s+1)?s:s+1; checkExDone(d); save(); renderAll(); if(!was && h && L.h[h.id]){ celebrate(); toast("1승! 운동 완료"); } else if(L.ex[id]>got && !r.one) startRest(); };
       sets.append(b); }
     row.append(sets); box.append(row);
   });
@@ -366,38 +385,68 @@ function runTimer(){
     $("rp").textContent = left===0 ? "끝!" : (running?"달리기":"걷기")+" · "+phaseLeft+"초 남음";
     $("rt").textContent = Math.floor(left/60)+":"+pad(left%60);
     $("rr").textContent = round+" / 8 라운드";
-    if(left===0){ clearInterval(timer); markEx(true); save(); renderToday(); renderStats(); toast("1승! 달리기 완료"); } };
+    if(left===0){ clearInterval(timer); markEx(true); save(); renderToday(); renderStats(); celebrate("#rt"); toast("1승! 달리기 완료"); } };
   tick(); timer=setInterval(tick,500);
 }
 
+const DEF_DUE="2027-01-31";
+function startDone(s,k){ return s.done-((s.hist&&s.hist[k])||0); }
+function studyQuota(s,k){ if(!s.due) return 0; const left=s.total-startDone(s,k); if(left<=0) return 0; const days=daysBetween(k,s.due)+1; return days<=1?left:Math.ceil(left/days); }
 function renderStudy(){
-  const box=$("subjList"); box.innerHTML=""; let sumD=0,sumT=0;
-  if(!S.subjects.length) box.innerHTML='<p class="hint" style="margin-top:14px">아직 과목이 없어요. 아래에서 1회독할 교재를 추가해 주세요.</p>';
+  const box=$("subjList"); box.innerHTML=""; let sumD=0,sumT=0; const k=tkey();
+  if(!S.subjects.length) box.innerHTML='<p class="hint" style="margin-top:14px">아직 과목이 없어요. 아래에서 1회독할 교재와 목표일을 추가해 주세요.</p>';
   S.subjects.forEach(s=>{
+    s.hist=s.hist||{}; s.wins=s.wins||{};
     sumD+=Math.min(s.done,s.total); sumT+=s.total;
     const p=s.total?Math.round(Math.min(s.done,s.total)/s.total*100):0;
-    const el=document.createElement("div"); el.className="subj";
-    el.innerHTML='<div class="top"><span class="nm"></span><span class="meta"></span><button class="del" aria-label="삭제">×</button></div><div class="bar"><i></i></div><div class="step"><button class="btn">−</button><input type="number" inputmode="numeric"><button class="btn">+</button></div>';
+    const read=s.hist[k]||0, q=studyQuota(s,k), won=!!s.wins[k];
+    const el=document.createElement("div"); el.className="subj"; el.dataset.w="s-"+s.id;
+    el.innerHTML='<div class="top"><span class="nm"></span><span class="meta"></span><button class="del" aria-label="삭제">×</button></div><div class="bar"><i></i></div><div class="quota"><div><b class="qt"></b><br><span class="qs"></span></div><input type="date" class="due" aria-label="목표일"></div><div class="step"><button class="btn">−</button><input type="number" inputmode="numeric" class="cur"><button class="btn">+</button></div>';
     el.querySelector(".nm").textContent=s.name;
     el.querySelector(".meta").textContent=s.done+" / "+s.total+s.unit+" · "+p+"%";
     el.querySelector(".bar i").style.width=p+"%";
-    const inp=el.querySelector("input"); inp.value=s.done;
+    const qb=el.querySelector(".quota"), qt=el.querySelector(".qt"), qs=el.querySelector(".qs"), due=el.querySelector(".due");
+    due.value=s.due||"";
+    if(s.done>=s.total){ qt.textContent="완독! 수고했어요"; qs.textContent="1회독 끝"; qb.classList.add("won"); }
+    else if(!s.due){ qt.textContent="목표일을 정해 주세요"; qs.textContent="정하면 하루 분량을 알려 줘요"; }
+    else { const dl=daysBetween(k,s.due)+1;
+      qt.textContent=won?"오늘 분량 끝! "+read+s.unit+" 읽음":"오늘 "+q+s.unit+" 중 "+Math.min(read,q)+s.unit;
+      qs.textContent=dl>0?(parse(s.due).getMonth()+1)+"월 "+parse(s.due).getDate()+"일까지 · "+dl+"일 남음":"목표일이 지났어요 · 남은 분량 "+(s.total-s.done)+s.unit;
+      if(won) qb.classList.add("won"); }
+    due.onchange=()=>{ s.due=due.value||null; save(); renderStudy(); };
+    const inp=el.querySelector(".cur"); inp.value=s.done;
     const [minus,plus]=el.querySelectorAll(".step button");
-    const set=v=>{ s.done=Math.max(0,Math.min(s.total,v)); save(); renderStudy(); };
+    const set=v=>{
+      v=Math.max(0,Math.min(s.total,v)); const before=!!s.wins[k], q0=studyQuota(s,k);
+      s.hist[k]=Math.max(0,(s.hist[k]||0)+(v-s.done)); s.done=v;
+      const now=q0>0 ? s.hist[k]>=q0 : (s.done>=s.total && s.hist[k]>0);
+      if(now) s.wins[k]=true; else delete s.wins[k];
+      save(); renderAll();
+      if(now && !before){ celebrate('[data-w="s-'+s.id+'"] .quota'); toast("1승! "+s.name+" 오늘 분량 완료"); }
+    };
     minus.onclick=()=>set(s.done-1); plus.onclick=()=>set(s.done+1);
     inp.onchange=()=>set(parseInt(inp.value,10)||0);
-    el.querySelector(".del").onclick=()=>{ if(confirmDel(s.name)){ S.subjects=S.subjects.filter(x=>x.id!==s.id); save(); renderStudy(); } };
+    el.querySelector(".del").onclick=()=>{ if(confirmDel(s.name)){ S.subjects=S.subjects.filter(x=>x.id!==s.id); save(); renderAll(); } };
     box.append(el);
   });
   const tp=sumT?Math.round(sumD/sumT*100):0;
   $("studyTotal").textContent=tp+"%"; $("studyBar").style.width=tp+"%";
 }
 $("sAdd").onclick=()=>{
-  const name=$("sName").value.trim(), total=parseInt($("sTotal").value,10), unit=$("sUnit").value.trim()||"쪽";
+  const name=$("sName").value.trim(), total=parseInt($("sTotal").value,10), unit=$("sUnit").value.trim()||"쪽", due=$("sDue").value||null;
   if(!name){ toast("과목 이름을 적어 주세요"); return; }
   if(!(total>0)){ toast("총 분량을 숫자로 적어 주세요"); return; }
-  S.subjects.push({id:uid(),name,total,unit,done:0}); $("sName").value=$("sTotal").value=$("sUnit").value=""; save(); renderStudy(); toast("과목을 추가했어요");
+  S.subjects.push({id:uid(),name,total,unit,done:0,due,hist:{},wins:{}}); $("sName").value=$("sTotal").value=$("sUnit").value=""; $("sDue").value=DEF_DUE; save(); renderStudy(); toast("과목을 추가했어요");
 };
+function celebrate(sel){
+  const em=document.querySelector("#winLine em"); if(em){ em.classList.remove("pop"); void em.offsetWidth; em.classList.add("pop"); }
+  const el=sel?document.querySelector(sel):null;
+  if(el && el.classList.contains("ck")) el.classList.add("burst");
+  const r=el?el.getBoundingClientRect():{left:innerWidth/2-10,top:innerHeight*0.4,width:20};
+  const p=document.createElement("div"); p.className="plus1"; p.textContent="+1";
+  p.style.left=(r.left+r.width/2)+"px"; p.style.top=(r.top-6)+"px";
+  document.body.append(p); setTimeout(()=>p.remove(),900);
+}
 
 function renderStats(){
   const d=today(), tk=tkey();
