@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>방학을 방학답게</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -21,6 +21,7 @@
 --winT:var(--win);--habitT:var(--habit);--taskT:var(--task);--lateT:var(--late);
 --winBg:rgba(57,255,20,.14);--habitBg:rgba(0,229,255,.15);--taskBg:rgba(255,43,214,.16);--lateBg:rgba(255,138,0,.16);--habitLine:var(--habit);--taskLine:var(--task)}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 html,body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif}
 body{padding:env(safe-area-inset-top) 0 calc(72px + env(safe-area-inset-bottom))}
 main{max-width:520px;margin:0 auto;padding:20px 20px 24px}
@@ -494,6 +495,9 @@ document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
   document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("show",t.id===b.dataset.tab));
   window.scrollTo(0,0);
 });
+
+["gesturestart","gesturechange","gestureend"].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
+document.addEventListener("touchmove",e=>{ if(e.touches.length>1) e.preventDefault(); },{passive:false});
 
 function renderAll(){ renderToday(); renderEx(); renderStudy(); renderStats(); }
 save();
