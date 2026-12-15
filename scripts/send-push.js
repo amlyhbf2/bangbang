@@ -25,10 +25,15 @@ const missing = ["VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "PUSH_SUBSCRIPTION"].f
 if (missing.length) { console.error("GitHub Secrets에 없는 값: " + missing.join(", ")); process.exit(1); }
 
 const webpush = require("web-push");
-webpush.setVapidDetails(process.env.VAPID_SUBJECT || "mailto:bangbang@example.com", process.env.VAPID_PUBLIC_KEY, process.env.VAPID_PRIVATE_KEY);
+// 열쇠를 붙여 넣을 때 들어간 공백·줄바꿈·설명 글자를 걸러 내요.
+const pick = (v, len) => (String(v).match(/[A-Za-z0-9_-]+/g) || []).find(t => t.length === len) || "";
+const pub = pick(process.env.VAPID_PUBLIC_KEY, 87), priv = pick(process.env.VAPID_PRIVATE_KEY, 43);
+if (!pub) { console.error("VAPID_PUBLIC_KEY 값이 올바르지 않아요. 열쇠 파일의 VAPID_PUBLIC_KEY 아래 줄(87글자)만 다시 넣어 주세요."); process.exit(1); }
+if (!priv) { console.error("VAPID_PRIVATE_KEY 값이 올바르지 않아요. 열쇠 파일의 VAPID_PRIVATE_KEY 아래 줄(43글자)만 다시 넣어 주세요."); process.exit(1); }
+webpush.setVapidDetails(process.env.VAPID_SUBJECT || "mailto:bangbang@example.com", pub, priv);
 
 let sub;
-try { sub = JSON.parse(process.env.PUSH_SUBSCRIPTION); }
+try { const raw = String(process.env.PUSH_SUBSCRIPTION); sub = JSON.parse(raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1)); }
 catch (e) { console.error("PUSH_SUBSCRIPTION이 올바른 구독 정보가 아니에요. 앱에서 다시 복사해 주세요."); process.exit(1); }
 
 (async () => {
