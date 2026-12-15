@@ -67,6 +67,7 @@ nav button.on{color:var(--fg)}
 nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--acc);color:var(--on);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:.2s;pointer-events:none}
 .toast.show{opacity:1}
+.row input[type=time]{width:auto;padding:8px 10px}
 </style>
 </head>
 <body>
@@ -119,6 +120,15 @@ nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;st
       <textarea id="subText" rows="5" readonly></textarea>
       <div style="margin-top:8px"><button class="btn" id="subCopy">구독 정보 복사</button></div>
     </div>
+
+    <h2>알림 시각</h2>
+    <p class="hint" id="schHint">체크한 알림만 와요. 시각을 바꾸고 '알림 시각 저장'을 누르면 다음 알림부터 적용돼요. 시각은 30분 단위로 맞춰져요.</p>
+    <div id="schList"></div>
+    <div id="ghBox" hidden style="margin-top:10px">
+      <p class="hint">처음 한 번만 GitHub 토큰을 넣어 주세요. 토큰은 이 폰에만 저장돼요.</p>
+      <input id="ghToken" type="password" autocomplete="off" placeholder="github_pat_로 시작하는 토큰">
+    </div>
+    <div class="two"><button class="btn pri" id="schSave">알림 시각 저장</button><button class="btn" id="ghReset" hidden>토큰 지우기</button></div>
 
     <h2>백업</h2>
     <p class="hint">기록은 이 폰 안에만 저장돼요. 앱을 지우기 전이나 가끔씩 백업해 두세요.</p>
@@ -349,8 +359,59 @@ document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
   window.scrollTo(0,0);
 });
 
+const GH_KEY="bbd-gh";
+const REPO={o:location.hostname.split(".")[0], r:location.pathname.split("/").filter(Boolean)[0]||""};
+const SCH_URL="https://api.github.com/repos/"+REPO.o+"/"+REPO.r+"/contents/schedule.json";
+const SCH_LABEL=["아침 할 일","운동 (월~토)","하루 마무리"];
+let SCH=null;
+const ghTok=()=>{ try{ return localStorage.getItem(GH_KEY)||""; }catch(e){ return ""; } };
+const ghH=t=>({Authorization:"Bearer "+t, Accept:"application/vnd.github+json"});
+const u8b64=s=>{ let r=""; new TextEncoder().encode(s).forEach(c=>r+=String.fromCharCode(c)); return btoa(r); };
+const b64u8=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g,"")),c=>c.charCodeAt(0)));
+const snap=t=>{ const [h,m]=String(t).split(":").map(Number); const x=(Math.round((h*60+m)/30)*30)%1440; return pad(Math.floor(x/60))+":"+pad(x%60); };
+async function loadSchedule(){
+  const t=ghTok();
+  try{
+    if(t){ const r=await fetch(SCH_URL,{headers:ghH(t),cache:"no-store"}); if(r.ok){ SCH=JSON.parse(b64u8((await r.json()).content)); } }
+    if(!SCH){ SCH=await (await fetch("schedule.json?t="+Date.now(),{cache:"no-store"})).json(); }
+  }catch(e){ $("schHint").textContent="알림 설정을 불러오지 못했어요. 인터넷 연결을 확인해 주세요."; return; }
+  renderSchedule();
+}
+function renderSchedule(){
+  $("ghBox").hidden=!!ghTok(); $("ghReset").hidden=!ghTok();
+  const box=$("schList"); box.innerHTML="";
+  if(!SCH) return;
+  (SCH.notifications||[]).forEach((n,i)=>{
+    const row=document.createElement("div"); row.className="row"; row.style.cursor="default";
+    const ck=document.createElement("span"); ck.className="ck"+(n.on?" on":""); ck.style.cursor="pointer";
+    ck.onclick=()=>{ n.on=!n.on; renderSchedule(); };
+    const nm=document.createElement("span"); nm.className="nm"; nm.textContent=SCH_LABEL[i]||n.title;
+    const tm=document.createElement("input"); tm.type="time"; tm.step=1800; tm.value=n.time; tm.onchange=()=>{ if(tm.value) n.time=tm.value; };
+    row.append(ck,nm,tm); box.append(row);
+  });
+}
+$("schSave").onclick=async()=>{
+  if(!SCH){ toast("알림 설정을 아직 불러오는 중이에요"); return; }
+  const t=ghTok()||$("ghToken").value.trim();
+  if(!t){ toast("GitHub 토큰을 넣어 주세요"); $("ghToken").focus(); return; }
+  const btn=$("schSave"); btn.disabled=true; btn.textContent="저장 중…";
+  try{
+    const cur=await fetch(SCH_URL,{headers:ghH(t),cache:"no-store"});
+    if(!cur.ok) throw new Error(cur.status===401?"토큰이 올바르지 않아요. 다시 확인해 주세요":"저장소에 연결하지 못했어요 ("+cur.status+")");
+    const sha=(await cur.json()).sha;
+    SCH.notifications.forEach(n=>n.time=snap(n.time));
+    const put=await fetch(SCH_URL,{method:"PUT",headers:Object.assign(ghH(t),{"Content-Type":"application/json"}),body:JSON.stringify({message:"앱에서 알림 시각 변경",content:u8b64(JSON.stringify(SCH,null,2)+"\n"),sha})});
+    if(!put.ok) throw new Error(put.status===403||put.status===404?"토큰에 파일 수정 권한이 없어요":"저장하지 못했어요 ("+put.status+")");
+    try{ localStorage.setItem(GH_KEY,t); }catch(e){}
+    $("ghToken").value=""; renderSchedule(); toast("알림 시각을 저장했어요");
+  }catch(e){ toast(e.message||"저장하지 못했어요"); }
+  btn.disabled=false; btn.textContent="알림 시각 저장";
+};
+$("ghReset").onclick=()=>{ if(confirmDel("GitHub 토큰")){ try{ localStorage.removeItem(GH_KEY); }catch(e){} renderSchedule(); toast("토큰을 지웠어요"); } };
+
 function renderAll(){ renderToday(); renderEx(); renderStudy(); renderStats(); }
 renderAll();
+loadSchedule();
 let lastDay=dkey(today());
 setInterval(()=>{ if(dkey(today())!==lastDay){ lastDay=dkey(today()); renderAll(); } },30000);
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden && dkey(today())!==lastDay){ lastDay=dkey(today()); renderAll(); } });
