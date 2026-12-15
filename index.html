@@ -27,7 +27,41 @@ body{padding:env(safe-area-inset-top) 0 calc(72px + env(safe-area-inset-bottom))
 main{max-width:520px;margin:0 auto;padding:20px 20px 24px}
 .tab{display:none}.tab.show{display:block}
 .date{font-size:13px;color:var(--sub);margin:4px 0 2px}
-h1{font-size:28px;font-weight:700;margin:0 0 18px;letter-spacing:-.5px}
+h1{font-size:28px;font-weight:700;margin:4px 0 2px -1px;letter-spacing:-.5px}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.sub{font-size:13px;color:var(--sub);margin:0 0 18px}
+.phase{font-size:12px;font-weight:700;padding:4px 10px;border-radius:99px;background:var(--winBg);color:var(--winT)}
+.wk{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:0 0 14px}
+.wk div{text-align:center;font-size:11px;color:var(--sub)}
+.wk div.now{color:var(--fg);font-weight:700}
+.wk i{display:block;height:6px;border-radius:3px;background:var(--line);margin-top:5px}
+.wk div.now i{outline:1.5px solid var(--fg);outline-offset:1px}
+.wk i.ok{background:var(--habit)}
+.wk i.rest{background:repeating-linear-gradient(90deg,var(--line) 0 3px,transparent 3px 6px)}
+.stp{display:flex;align-items:center;gap:6px;margin:0 0 12px}
+.stp span{flex:1;text-align:center;font-size:12px;font-weight:600;padding:8px 0;border-radius:10px;background:var(--soft);color:var(--sub)}
+.stp span.on{background:var(--habit);color:var(--ink)}
+.stp span.ok{background:var(--winBg);color:var(--winT)}
+.stp b{color:var(--mute);font-weight:400}
+.now-card{background:var(--soft);border-radius:18px;padding:16px;border:2px solid transparent}
+.now-card.focus{border-color:var(--habit)}
+.now-card.won{background:var(--winBg)}.now-card.won .big{color:var(--winT)}
+.now-card.center{text-align:center}
+.now-card small{display:block;font-size:12px;color:var(--sub)}
+.now-card .big{font-size:24px;font-weight:700;letter-spacing:-.4px;margin:4px 0 6px}
+.now-card .btn{margin-top:12px}
+.now-card .li{display:flex;justify-content:space-between;font-size:14px;padding:9px 0;border-bottom:1px solid var(--line)}
+.ph{display:inline-block;font-size:15px;font-weight:700;padding:4px 14px;border-radius:99px;margin:8px 0 2px;background:var(--bg);color:var(--sub)}
+.ph.r{background:var(--win);color:var(--ink)}.ph.w{background:var(--habit);color:var(--ink)}
+.tm{font-size:52px;font-weight:700;letter-spacing:-1.5px;font-variant-numeric:tabular-nums;margin:2px 0}
+.seg{display:flex;gap:3px;margin:10px 0 2px}
+.seg span{height:10px;border-radius:3px;background:var(--line)}
+.seg span.d{background:var(--fg)}.seg span.c.r{background:var(--win)}.seg span.c.w{background:var(--habit)}
+.ilist{margin-top:12px}
+.ilist .li{display:flex;justify-content:space-between;font-size:14px;padding:11px 2px;border-bottom:1px solid var(--line);cursor:pointer;color:var(--sub)}
+.ilist .li.cur{color:var(--fg);font-weight:700}
+.ilist .li.dn{color:var(--mute);text-decoration:line-through}
+button.link{border:0;background:none;color:var(--sub);font:inherit;font-size:13px;text-decoration:underline;padding:12px 0 0;display:block;margin:0 auto}
 h2{font-size:15px;font-weight:600;margin:26px 0 8px;color:var(--sub)}
 .win{font-size:28px;font-weight:700;letter-spacing:-.6px;margin:2px 0 8px}
 .win em{font-style:normal;color:var(--winT);background:var(--winBg);padding:0 8px;border-radius:8px}
@@ -136,14 +170,14 @@ nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;st
   </section>
 
   <section class="tab" id="t-ex">
-    <p class="date" id="exLabel"></p>
-    <h1>운동</h1>
+    <div class="hd"><h1>운동</h1><span class="phase" id="exPhase"></span></div>
+    <p class="sub" id="exLabel"></p>
     <div id="exBody"></div>
   </section>
 
   <section class="tab" id="t-study">
-    <p class="date">방학 중 1회독</p>
-    <h1>공부</h1>
+    <div class="hd"><h1>공부</h1></div>
+    <p class="sub">방학 중 1회독</p>
     <div class="card"><small>전체 진도</small><b id="studyTotal">0%</b><div class="bar"><i id="studyBar" style="width:0"></i></div></div>
     <div id="subjList"></div>
     <h2>과목 추가</h2>
@@ -154,8 +188,8 @@ nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;st
   </section>
 
   <section class="tab" id="t-stats">
-    <p class="date">하나라도 이긴 날이 이어진 기록</p>
-    <h1>기록</h1>
+    <div class="hd"><h1>기록</h1></div>
+    <p class="sub">하나라도 이긴 날이 이어진 기록</p>
     <div class="dd" style="margin-top:0">
       <div class="card"><small>연속으로 이긴 날</small><b id="streak">0일</b></div>
       <div class="card"><small>이번 달 이긴 날</small><b id="monthWins">0일</b></div>
@@ -333,60 +367,82 @@ $("taskAdd").onclick=()=>{ const v=$("taskIn").value.trim(); if(!v){ toast("할 
   S.tasks.push({id:uid(),name:v,created:tkey(),done:null}); $("taskIn").value=""; save(); renderAll(); };
 $("taskIn").onkeydown=e=>{ if(e.key==="Enter") $("taskAdd").click(); };
 
-let timer=null;
+let timer=null, restEnd=0;
 const exHabit = () => S.habits.find(h=>h.kind==="ex");
 function markEx(v){ const h=exHabit(); if(h) log(tkey()).h[h.id]=v; }
+const WARM=[["제자리 걷기","1분"],["팔 크게 돌리기","30초"],["다리 앞뒤로 흔들기","30초씩"],["가벼운 맨몸 스쿼트","10회"]];
+const COOL=[["허벅지 앞·뒤 늘리기","30초씩"],["종아리 늘리기","30초씩"],["어깨·가슴 늘리기","30초"]];
+const PART={"스쿼트":"허벅지·엉덩이","무릎 대고 푸시업":"가슴·팔","아령 로우":"등","플랭크":"복근","철봉 매달리기":"악력·어깨","천천히 내려오기":"등·팔 · 턱걸이 준비","아령 숄더프레스":"어깨","런지":"하체","목·어깨":"","허벅지 뒤":"","종아리":"","고관절":""};
+const RUN_TOTAL=24*60;
+const mmss=s=>Math.floor(s/60)+":"+pad(Math.max(0,s)%60);
+function runElapsed(L){ const R=L.ex.run; if(!R) return 0; return Math.floor(((R.acc||0)+(R.at?Date.now()-R.at:0))/1000); }
+function weekStrip(d){
+  const mon=new Date(d); mon.setDate(d.getDate()-((d.getDay()+6)%7));
+  let h='<div class="wk">';
+  for(let i=0;i<7;i++){ const x=new Date(mon); x.setDate(mon.getDate()+i); const k=dkey(x), r=routineOf(x), eh=exHabit();
+    const done=eh && S.logs[k] && S.logs[k].h && S.logs[k].h[eh.id];
+    h+='<div class="'+(k===tkey()?"now":"")+'">'+WD[x.getDay()]+'<i class="'+(r.rest?"rest":done?"ok":"")+'"></i></div>'; }
+  return h+'</div>';
+}
+function stepper(stages,cur){
+  const N={warm:"준비운동",main:"본운동",cool:"마무리"}; const ci=stages.indexOf(cur);
+  return '<div class="stp">'+stages.map((s,i)=>'<span class="'+(cur==="done"||i<ci?"ok":i===ci?"on":"")+'">'+(cur==="done"||i<ci?"✓ ":"")+N[s]+'</span>').join('<b>›</b>')+'</div>';
+}
+function ensureTick(on){ clearInterval(timer); timer=null; if(on) timer=setInterval(()=>{ if($("t-ex").classList.contains("show")) renderEx(); },500); }
 function renderEx(){
   const d=today(), k=tkey(), L=log(k), r=routineOf(d), box=$("exBody"), h=exHabit();
   $("exLabel").textContent=WD[d.getDay()]+"요일 · "+r.title+(r.where?" · "+r.where:"");
-  box.innerHTML="";
-  if(r.rest){ box.innerHTML='<div class="card"><small>오늘은</small><b>쉬는 날</b><p class="hint">근육은 쉬는 동안 자라요. 쉬어도 운동 연속 기록은 끊기지 않아요.</p></div>'; return; }
-  const exDone = h && L.h[h.id];
-  if(r.run){
-    box.innerHTML='<p class="hint">1분 달리기 + 2분 걷기를 8번 반복해요. 대화할 수 있을 정도의 속도로, 얼음 낀 길은 피하세요.</p>'+
-      '<div class="timer"><div class="p" id="rp">준비</div><div class="t" id="rt">24:00</div><div class="p" id="rr">1 / 8 라운드</div></div>'+
-      '<div class="two"><button class="btn neo" id="rs">시작</button><button class="btn" id="rd">'+(exDone?"완료 취소":"완료로 표시")+'</button></div>';
-    $("rs").onclick=()=>runTimer();
-    $("rd").onclick=()=>{ markEx(!exDone); save(); renderAll(); if(!exDone){ celebrate("#rd"); toast("1승! 운동 완료"); } };
-    return;
+  $("exPhase").textContent=r.rest?"쉬는 날":(setsFor(d)===2?"적응기 · 2세트":"성장기 · 3세트");
+  let html=weekStrip(d);
+  if(r.rest){ box.innerHTML=html+'<div class="card" style="margin-top:14px"><small>오늘은</small><b>쉬는 날</b><p class="hint">근육은 쉬는 동안 자라요. 쉬어도 운동 연속 기록은 끊기지 않아요.</p></div>'; ensureTick(false); return; }
+  const stages=r.one?["main"]:["warm","main","cool"];
+  const done=!!(h && L.h[h.id]);
+  let st=done?"done":(L.ex.stage||stages[0]); if(!stages.includes(st) && st!=="done") st=stages[0];
+  html+=stepper(stages,st);
+  let live=false;
+  if(st==="done"){
+    html+='<div class="now-card won"><small>오늘 운동</small><div class="big">완료! 1승</div><p class="hint">내일 루틴은 '+routineOf(new Date(d.getTime()+864e5)).title+'이에요.</p></div><button class="link" id="exUndo">완료 되돌리기</button>';
+  } else if(st==="warm"){
+    html+='<div class="now-card"><small>1단계 · 5분</small><div class="big">준비운동</div>'+WARM.map(([n,a])=>'<div class="li"><span>'+n+'</span><span>'+a+'</span></div>').join("")+'<button class="btn neo" id="exNext">준비운동 끝 → 본운동</button></div>';
+  } else if(st==="cool"){
+    html+='<div class="now-card"><small>3단계 · 3분</small><div class="big">마무리 스트레칭</div>'+COOL.map(([n,a])=>'<div class="li"><span>'+n+'</span><span>'+a+'</span></div>').join("")+'<button class="btn neo" id="exNext">마무리 끝 · 운동 완료</button></div>';
+  } else if(r.run){
+    const R=L.ex.run||null, el=Math.min(RUN_TOTAL,runElapsed(L)), running=!!(R&&R.at);
+    if(el>=RUN_TOTAL && R){ L.ex.run=null; L.ex.stage="cool"; save(); toast("달리기 끝! 이제 마무리 스트레칭"); return renderEx(); }
+    const round=Math.min(8,Math.floor(el/180)+1), inR=el%180, isRun=inR<60, left=isRun?60-inR:180-inR;
+    let seg='<div class="seg">'; for(let i=0;i<16;i++){ const s0=Math.floor(i/2)*180+(i%2?60:0), s1=s0+(i%2?120:60); seg+='<span style="flex:'+(i%2?2:1)+'" class="'+(el>=s1?"d":el>=s0&&R?"c "+(i%2?"w":"r"):"")+'"></span>'; } seg+='</div>';
+    html+='<div class="now-card center"><small>'+(R?round+" / 8 라운드":"2단계 · 24분")+'</small><div class="ph '+(R?(isRun?"r":"w"):"")+'">'+(R?(isRun?"지금 달리기":"지금 걷기"):"1분 달리기 + 2분 걷기 × 8")+'</div><div class="tm">'+(R?mmss(left):"24:00")+'</div>'+seg+'<p class="hint">짧은 칸은 달리기, 긴 칸은 걷기'+(R?" · 전체 남은 시간 "+mmss(RUN_TOTAL-el):"")+'</p>'+
+      (running?'<button class="btn pri" id="runBtn">일시정지</button>':'<button class="btn neo" id="runBtn">'+(R?"이어서 하기":"시작")+'</button>')+'</div>'+
+      (R&&!running?'<button class="link" id="runReset">처음부터 다시</button>':'')+'<button class="link" id="runSkip">타이머 없이 끝냈어요</button>';
+    live=running;
+  } else {
+    const n=r.one?1:setsFor(d), key=i=>WEEK[d.getDay()]+i, idx=r.items.findIndex((_,i)=>(L.ex[key(i)]||0)<n);
+    if(idx<0){ L.ex.stage=r.one?"main":"cool"; if(r.one){ markEx(true); save(); return renderEx(); } save(); return renderEx(); }
+    const got=L.ex[key(idx)]||0, last=idx===r.items.length-1 && got===n-1, [nm,amt]=r.items[idx];
+    const resting=restEnd>Date.now();
+    if(resting){
+      html+='<div class="now-card center"><small>휴식</small><div class="tm">'+mmss(Math.ceil((restEnd-Date.now())/1000))+'</div><p class="hint">다음: '+nm+' · 세트 '+(got+1)+' / '+n+'</p><button class="btn pri" id="restSkip">바로 다음 세트</button></div>';
+      live=true;
+    } else {
+      html+='<div class="now-card focus"><small>'+(r.one?"":"2단계 · ")+'동작 '+(idx+1)+' / '+r.items.length+(r.one?"":" · 세트 "+(got+1)+" / "+n)+'</small><div class="big">'+nm+'</div><p class="hint">'+amt+(PART[nm]?" · "+PART[nm]:"")+'</p><button class="btn neo" id="setDone">'+(r.one?(idx===r.items.length-1?"마지막 동작 끝 · 운동 완료":"끝 → 다음 동작"):(last?"마지막 세트 끝 → 마무리":"세트 끝 → 1분 휴식"))+'</button></div>';
+    }
+    html+='<div class="ilist">'+r.items.map(([x],i)=>{ const g=L.ex[key(i)]||0; return '<div class="li'+(g>=n?" dn":i===idx?" cur":"")+'" data-i="'+i+'"><span>'+x+'</span><span>'+g+' / '+n+'</span></div>'; }).join("")+'</div><p class="hint">잘못 눌렀으면 목록의 동작을 눌러 세트 수를 고칠 수 있어요.</p>';
   }
-  const n=r.one?1:setsFor(d);
-  box.insertAdjacentHTML("beforeend",'<p class="hint">'+(r.one?"동작마다 한 번씩, 천천히 숨 쉬면서 해요.":"동그라미를 눌러 세트를 체크해요. 세트 사이에는 1분 쉬어요. ("+n+"세트)")+'</p>');
-  r.items.forEach(([nm,amt],i)=>{
-    const id=WEEK[d.getDay()]+i, got=L.ex[id]||0;
-    const row=document.createElement("div"); row.className="row"; row.style.cursor="default";
-    row.innerHTML='<span class="nm"></span><span class="meta"></span>';
-    row.querySelector(".nm").textContent=nm; row.querySelector(".meta").textContent=amt;
-    const sets=document.createElement("div"); sets.className="sets";
-    for(let s=0;s<n;s++){ const b=document.createElement("span"); b.className="set"+(s<got?" on":""); b.textContent=s+1;
-      b.onclick=()=>{ const was=!!(h&&L.h[h.id]); L.ex[id]=(got===s+1)?s:s+1; checkExDone(d); save(); renderAll(); if(!was && h && L.h[h.id]){ celebrate(); toast("1승! 운동 완료"); } else if(L.ex[id]>got && !r.one) startRest(); };
-      sets.append(b); }
-    row.append(sets); box.append(row);
-  });
-  if(!r.one){ box.insertAdjacentHTML("beforeend",'<div class="timer"><div class="p">휴식 타이머</div><div class="t" id="restT">1:00</div></div><div style="margin-top:10px"><button class="btn" id="restB">1분 휴식 시작</button></div>'); $("restB").onclick=startRest; }
-}
-function checkExDone(d){
-  const L=log(dkey(d)), r=routineOf(d), n=r.one?1:setsFor(d);
-  markEx(r.items.every((_,i)=>(L.ex[WEEK[d.getDay()]+i]||0)>=n));
-}
-function startRest(){
-  clearInterval(timer); const end=Date.now()+60000;
-  const tick=()=>{ const el=$("restT"); if(!el){ clearInterval(timer); return; }
-    const s=Math.max(0,Math.ceil((end-Date.now())/1000)); el.textContent=Math.floor(s/60)+":"+pad(s%60);
-    if(s===0){ clearInterval(timer); toast("휴식 끝! 다음 세트"); if(navigator.vibrate) navigator.vibrate(300); } };
-  tick(); timer=setInterval(tick,250);
-}
-function runTimer(){
-  clearInterval(timer); const start=Date.now(), total=24*60;
-  $("rs").textContent="다시 시작";
-  const tick=()=>{ if(!$("rt")){ clearInterval(timer); return; }
-    const el=Math.floor((Date.now()-start)/1000), left=Math.max(0,total-el);
-    const round=Math.min(8,Math.floor(el/180)+1), inR=el%180, running=inR<60, phaseLeft=running?60-inR:180-inR;
-    $("rp").textContent = left===0 ? "끝!" : (running?"달리기":"걷기")+" · "+phaseLeft+"초 남음";
-    $("rt").textContent = Math.floor(left/60)+":"+pad(left%60);
-    $("rr").textContent = round+" / 8 라운드";
-    if(left===0){ clearInterval(timer); markEx(true); save(); renderToday(); renderStats(); celebrate("#rt"); toast("1승! 달리기 완료"); } };
-  tick(); timer=setInterval(tick,500);
+  box.innerHTML=html;
+  ensureTick(live);
+  const on=(id,f)=>{ const e=$(id); if(e) e.onclick=f; };
+  on("exNext",()=>{ if(st==="warm"){ L.ex.stage="main"; save(); renderEx(); } else { L.ex.stage="done"; markEx(true); save(); renderAll(); celebrate(); toast("1승! 운동 완료"); } });
+  on("exUndo",()=>{ markEx(false); L.ex.stage=r.one?"main":"cool"; save(); renderAll(); });
+  on("runBtn",()=>{ const R=L.ex.run||{acc:0,at:null}; if(R.at){ R.acc+=Date.now()-R.at; R.at=null; } else R.at=Date.now(); L.ex.run=R; save(); renderEx(); });
+  on("runReset",()=>{ if(confirmDel("달리기 기록")){ L.ex.run=null; save(); renderEx(); } });
+  on("runSkip",()=>{ L.ex.run=null; L.ex.stage="cool"; save(); renderEx(); toast("이제 마무리 스트레칭"); });
+  on("restSkip",()=>{ restEnd=0; renderEx(); });
+  on("setDone",()=>{ const n=r.one?1:setsFor(d), key=i=>WEEK[d.getDay()]+i, idx=r.items.findIndex((_,i)=>(L.ex[key(i)]||0)<n);
+    L.ex[key(idx)]=(L.ex[key(idx)]||0)+1; const all=r.items.every((_,i)=>(L.ex[key(i)]||0)>=n);
+    if(all){ if(r.one){ L.ex.stage="done"; markEx(true); save(); renderAll(); celebrate(); toast("1승! 운동 완료"); return; } L.ex.stage="cool"; save(); renderEx(); toast("본운동 끝! 마무리 스트레칭"); return; }
+    if(!r.one){ restEnd=Date.now()+60000; } save(); renderEx(); });
+  box.querySelectorAll(".ilist .li").forEach(el=>el.onclick=()=>{ const n=r.one?1:setsFor(d), kk=WEEK[d.getDay()]+el.dataset.i; L.ex[kk]=((L.ex[kk]||0)+1)%(n+1); restEnd=0; if(L.ex.stage==="cool"&&!r.items.every((_,i)=>(L.ex[WEEK[d.getDay()]+i]||0)>=n)) L.ex.stage="main"; save(); renderEx(); });
+  if(restEnd && restEnd<=Date.now()){ restEnd=0; toast("휴식 끝! 다음 세트"); }
 }
 
 const DEF_DUE="2027-01-31";
