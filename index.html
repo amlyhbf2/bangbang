@@ -172,9 +172,17 @@ nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;st
 .stp span.ok{background:var(--soft);color:var(--winT)}
 .quota.won,.now-card.won{background:var(--soft)}
 .cal .c.p{background:var(--soft);color:var(--winT);font-weight:700}
+#splash{position:fixed;inset:0;z-index:30;background:var(--bg);color:var(--fg);display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .35s}
+#splash.bye{opacity:0;pointer-events:none}
+#splash .sp-f{width:40px;height:40px;color:var(--winT);opacity:0;animation:spup .3s ease-out forwards}
+#splash .sp-n{font-size:84px;font-weight:800;letter-spacing:-3px;color:var(--winT);font-variant-numeric:tabular-nums;line-height:1.1;opacity:0;animation:spnum .3s ease-out .12s forwards}
+#splash .sp-c{font-size:16px;color:var(--sub);margin-top:6px;opacity:0;animation:spup .3s ease-out .25s forwards}
+@keyframes spup{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes spnum{from{opacity:0;transform:translateY(30%)}to{opacity:1;transform:none}}
 </style>
 </head>
 <body>
+<div id="splash" aria-hidden="true"><svg class="sp-f" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c.5 3.2 2.3 4.9 3.9 6.6C17.6 10.4 19 12.2 19 15a7 7 0 0 1-14 0c0-2.5 1.2-4.3 2.6-5.6.2 1.6.9 2.8 2.1 3.4C9.4 9.2 10.6 5.4 12 2z"/></svg><div class="sp-n" id="spN">0</div><div class="sp-c" id="spC">일째 이기는 중</div></div>
 <main>
   <section class="tab show" id="t-today">
     <div class="banner" id="installHint" hidden>사파리 아래쪽 공유 버튼 → "홈 화면에 추가"를 누르면 앱처럼 쓸 수 있고, 알림도 받을 수 있어요.</div>
@@ -641,6 +649,16 @@ document.addEventListener("touchmove",e=>{ if(e.touches.length>1) e.preventDefau
 function renderAll(){ renderToday(); renderEx(); renderStudy(); renderStats(); }
 save();
 renderAll();
+function runSplash(){
+  const sp=$("splash"); if(!sp) return;
+  let done=false; const end=()=>{ if(done) return; done=true; sp.classList.add("bye"); setTimeout(()=>sp.remove(),400); };
+  sp.addEventListener("click",end);
+  const ds=dayStreak(), n=$("spN"), c=$("spC");
+  if(!ds){ n.style.fontSize="30px"; n.style.letterSpacing="-.5px"; n.textContent="오늘 첫 승리를"; c.textContent="노려 봐요"; setTimeout(end,1200); return; }
+  setTimeout(()=>{ const st=performance.now(); const step=t=>{ const p=Math.min(1,(t-st)/650); n.textContent=Math.round(ds*(1-Math.pow(1-p,3))); if(p<1&&!done) requestAnimationFrame(step); }; requestAnimationFrame(step); },150);
+  setTimeout(end,1400);
+}
+runSplash();
 loadSchedule();
 let lastDay=tkey();
 setInterval(()=>{ if(tkey()!==lastDay){ lastDay=tkey(); renderAll(); } },30000);
